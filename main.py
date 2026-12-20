@@ -14,7 +14,13 @@ SENTENCE_PARTS = [
 
 def deliver() -> str:
     folder = os.environ.get("OUTPUT_DIR") or "/output"
-    os.makedirs(folder, exist_ok=True)
+    # The folder may already be provided by whoever runs this, possibly
+    # under ownership that refuses re-creation; that is not a reason to
+    # give up, so note the failure and still attempt the write below.
+    try:
+        os.makedirs(folder, exist_ok=True)
+    except OSError:
+        pass
     destination = os.path.join(folder, "entry.txt")
     with open(destination, "w", encoding="utf-8", newline="\n") as handle:
         handle.write("".join(SENTENCE_PARTS))
@@ -22,7 +28,7 @@ def deliver() -> str:
     readable = stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH
     try:
         os.chmod(destination, readable)
-    except PermissionError:
+    except OSError:
         pass
     return destination
 
