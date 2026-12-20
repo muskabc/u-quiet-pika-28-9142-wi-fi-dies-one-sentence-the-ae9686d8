@@ -1,29 +1,31 @@
 #!/usr/bin/env python3
-"""Write one funny backup-plan sentence to /output/entry.txt."""
+# A tiny program with one job: leave a single funny sentence behind
+# for the judge, describing the plan for a total Wi-Fi outage.
 
 import os
-from pathlib import Path
+import stat
 
-TEXT = (
-    "When the Wi-Fi dies completely, my backup plan is a candlelit seance "
-    "for the router: apologize for blaming it for my own typos, then bribe "
-    "it back by unplugging it and plugging it in again, slowly, like it matters."
-)
+SENTENCE_PARTS = [
+    "When the Wi-Fi dies completely, my backup plan is a candlelit seance ",
+    "for the router: apologize for blaming it for my own typos, then bribe ",
+    "it back by unplugging it and plugging it in again, slowly, like it matters.",
+]
 
 
-def main() -> None:
-    out_dir = Path(os.environ.get("OUTPUT_DIR", "/output"))
+def deliver() -> str:
+    folder = os.environ.get("OUTPUT_DIR") or "/output"
+    os.makedirs(folder, exist_ok=True)
+    destination = os.path.join(folder, "entry.txt")
+    with open(destination, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write("".join(SENTENCE_PARTS))
+        handle.write("\n")
+    readable = stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH
     try:
-        out_dir.mkdir(parents=True, exist_ok=True)
-    except OSError:
+        os.chmod(destination, readable)
+    except PermissionError:
         pass
-    target = out_dir / "entry.txt"
-    target.write_text(TEXT + "\n", encoding="utf-8")
-    try:
-        os.chmod(target, 0o644)
-    except OSError:
-        pass
+    return destination
 
 
 if __name__ == "__main__":
-    main()
+    deliver()
